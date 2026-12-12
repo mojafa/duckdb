@@ -1,0 +1,35 @@
+# Homer benchmark: DuckDB's relassert build plus the optimizer tests, the same
+# steps on both sides. github-bench runs on GitHub's hosted runner and keeps ccache
+# in the Actions cache (as DuckDB's own CI does); homer-bench runs on the Homer
+# pool, where the runner keeps ccache on local disk.
+name: Homer Bench
+on:
+  push:
+    branches: ["homer-bench", "github-bench"]
+permissions:
+  contents: read
+jobs:
+  relassert:
+    name: Linux Relassert
+    runs-on: ${{ github.ref_name == 'github-bench' && 'ubuntu-latest' || 'ubuntu-homer' }}
+    env:
+      GEN: ninja
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install build tools
+        if: ${{ github.ref_name == 'github-bench' }}
+        run: sudo apt-get update && sudo apt-get install -y ninja-build ccache
+      - name: Restore ccache from the Actions cache
+        if: ${{ github.ref_name == 'github-bench' }}
+        uses: hendrikmuhs/ccache-action@v1.2.22
+        with:
+          key: relassert
+          restore-keys: relassert
+          max-size: 5GB
+          evict-old-files: job
+      - name: Build
+        run: make relassert
+      - name: ccache statistics
+        run: ccache -s
+      - name: Optimizer tests
+        run: build/relassert/test/unittest "test/optimizer/*"
