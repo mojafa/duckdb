@@ -32,4 +32,4 @@ jobs:
       - name: ccache statistics
         run: ccache -s
       - name: Optimizer tests
-        run: build/relassert/test/unittest "test/optimizer/*"
+        run: build/relassert/test/unittest "test/optimizer/*.test"
